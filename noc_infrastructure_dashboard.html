@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>داشبورد مدیریتی زیرساخت، شبکه و NOC</title>
+<style>
+:root{--navy:#202b3c;--navy2:#29384c;--blue:#2879a8;--cyan:#58a9c7;--yellow:#e8b83f;--red:#d94b55;--green:#319a78;--bg:#edf1f5;--ink:#253246;--muted:#6d7b8c;--line:#e3e8ee}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#4d70c8,#6e8bd2);font-family:Tahoma,"Segoe UI",sans-serif;color:var(--ink);padding:24px}
+.dashboard{max-width:1500px;margin:auto;background:#f7f9fb;border-radius:22px;overflow:hidden;box-shadow:0 18px 45px #172b4d55;border:1px solid #dce3eb}
+.top{background:#30343a;color:white;padding:17px 22px 0}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:21px;margin:0 0 12px;font-weight:800;letter-spacing:.3px}
+.sub{font-size:11px;color:#c5ced8}
+.tabs{display:flex;gap:4px;overflow:auto;margin-top:12px}
+.tab{border:0;background:transparent;color:#dce2e9;padding:12px 20px;font: bold 12px Tahoma;white-space:nowrap;border-bottom:4px solid transparent;cursor:pointer}
+.tab.active{background:#d71920;color:white;border-bottom-color:#f6c64c}
+.toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;padding:14px 18px;background:#e7eaee;flex-wrap:wrap}
+.filters{display:flex;gap:10px;flex-wrap:wrap}.filter label{display:block;font-size:11px;color:#5c6875;margin:0 0 5px}
+select,input{font:12px Tahoma;border:1px solid #d5dce4;background:#fff;border-radius:5px;padding:8px 10px;min-width:135px;color:#344154}
+.checks{display:flex;gap:14px;align-items:center;font-size:12px;color:#455365}.checks input{min-width:0;accent-color:#147ca5}
+.content{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.kpi{padding:13px 14px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:5px;min-height:82px}
+.kpi:nth-child(2){border-top-color:var(--green)}.kpi:nth-child(3){border-top-color:var(--red)}.kpi:nth-child(4){border-top-color:var(--yellow)}.kpi:nth-child(5){border-top-color:#7b78bc}
+.kpi .label{font-size:11px;color:#687789}.kpi .value{font-size:25px;font-weight:800;margin-top:7px;color:#17283b}.kpi .delta{font-size:10px;color:var(--muted);margin-top:3px}
+.panel{background:white;border:1px solid var(--line);border-radius:5px;padding:12px;min-width:0}
+.panel h2{font-size:13px;margin:0 0 10px;color:#27384b}
+.panel .hint{font-size:10px;color:#8994a1;font-weight:normal;margin-right:5px}
+.chart-wrap{height:260px;position:relative}.chart-wrap canvas{width:100%;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:#647386;margin-top:5px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:5px}
+table{border-collapse:collapse;width:100%;font-size:11px}th{text-align:right;background:#f0f3f6;color:#566477;font-weight:700;padding:9px 7px;white-space:nowrap}td{padding:8px 7px;border-bottom:1px solid #edf0f3;white-space:nowrap}tbody tr:nth-child(even){background:#fafbfc}tfoot td{font-weight:bold;background:#f0f3f6}
+.barcell{min-width:105px}.bar{height:8px;background:#e8edf2;border-radius:5px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:#3e91b5;border-radius:5px}.bar.red i{background:#e47b82}.status{padding:4px 8px;border-radius:12px;font-size:10px;font-weight:bold}.ok{background:#e2f3ec;color:#21805f}.warn{background:#fff2d7;color:#a87512}.bad{background:#fde6e7;color:#bd3e48}
+.smallcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.small{padding:10px;background:#f6f8fa;border-radius:5px}.small strong{display:block;font-size:19px;margin-top:6px}.small span{font-size:10px;color:#718094}
+.footer{padding:9px 16px;background:#e8edf2;color:#6c7887;font-size:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:900px){body{padding:8px}.content{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.kpi:last-child{grid-column:1/-1}.chart-wrap{height:220px}}
+@media(max-width:480px){.kpis{grid-template-columns:1fr 1fr}.toolbar{align-items:stretch}.filters{width:100%}.filter{flex:1}.filter select{width:100%;min-width:0}.checks{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="dashboard">
+<header class="top">
+ <div class="topline"><div><h1>داشبورد عملیات زیرساخت، شبکه و NOC</h1><div class="sub">مرکز پایش عملکرد خدمات فناوری اطلاعات | نمای مدیریتی</div></div><div class="sub" id="clock">—</div></div>
+ <nav class="tabs">
+  <button class="tab active" data-view="overview">نمای کلی عملیات</button><button class="tab" data-view="network">شبکه و ارتباطات</button><button class="tab" data-view="infra">زیرساخت و ظرفیت</button><button class="tab" data-view="incidents">رخدادها و SLA</button><button class="tab" data-view="assets">دارایی‌ها و سرویس‌ها</button>
+ </nav>
+</header>
+<section class="toolbar">
+ <div class="filters">
+  <div class="filter"><label>بازه گزارش</label><select id="period"><option value="7">۷ روز اخیر</option><option value="30" selected>۳۰ روز اخیر</option><option value="90">۹۰ روز اخیر</option></select></div>
+  <div class="filter"><label>دامنه خدمت</label><select id="domain"><option value="all">همه خدمات</option><option>شبکه</option><option>سرور و مجازی‌سازی</option><option>ذخیره‌سازی</option><option>امنیت</option></select></div>
+  <div class="filter"><label>وضعیت</label><select id="state"><option value="all">همه وضعیت‌ها</option><option value="critical">بحرانی</option><option value="warning">هشدار</option><option value="normal">عادی</option></select></div>
+ </div>
+ <div class="checks"><label><input type="checkbox" checked id="incidents"> رخدادها</label><label><input type="checkbox" checked id="availability"> دسترس‌پذیری</label><label><input type="checkbox" checked id="capacity"> ظرفیت</label></div>
+</section>
+<main class="content">
+ <section class="kpis">
+  <div class="kpi"><div class="label">دسترس‌پذیری خدمات (Availability)</div><div class="value" id="kpiAvail">99.92%</div><div class="delta">هدف SLA: حداقل 99.90%</div></div>
+  <div class="kpi"><div class="label">رخدادهای ثبت‌شده</div><div class="value" id="kpiInc">128</div><div class="delta">در بازه انتخاب‌شده</div></div>
+  <div class="kpi"><div class="label">رخدادهای بحرانی باز</div><div class="value" id="kpiCrit">3</div><div class="delta">نیازمند پیگیری فوری</div></div>
+  <div class="kpi"><div class="label">میانگین زمان رفع (MTTR)</div><div class="value" id="kpiMttr">42 min</div><div class="delta">از زمان ثبت تا بازیابی</div></div>
+  <div class="kpi"><div class="label">مصرف متوسط ظرفیت</div><div class="value" id="kpiCap">68%</div><div class="delta">CPU / RAM / Storage</div></div>
+ </section>
+ <section class="panel"><h2>روند رخدادها و دسترس‌پذیری <span class="hint">به تفکیک هفته</span></h2><div class="chart-wrap"><canvas id="trend"></canvas></div><div class="legend"><span><i class="dot" style="background:#2879a8"></i>تعداد رخداد</span><span><i class="dot" style="background:#e8b83f"></i>دسترس‌پذیری (%)</span></div></section>
+ <section class="panel"><h2>وضعیت رخدادها بر اساس اولویت</h2><div class="smallcards"><div class="small"><span>بحرانی (P1)</span><strong style="color:#d94b55">3</strong></div><div class="small"><span>بالا (P2)</span><strong style="color:#d99a25">12</strong></div><div class="small"><span>متوسط و پایین</span><strong style="color:#2879a8">113</strong></div></div><div style="height:18px"></div><table><thead><tr><th>صف رخداد</th><th>تعداد</th><th>در SLA</th><th>وضعیت</th></tr></thead><tbody><tr><td>شبکه و ارتباطات</td><td>46</td><td>96%</td><td><span class="status ok">مطلوب</span></td></tr><tr><td>سرور و سیستم‌عامل</td><td>35</td><td>94%</td><td><span class="status ok">مطلوب</span></td></tr><tr><td>ذخیره‌سازی و پشتیبان‌گیری</td><td>21</td><td>88%</td><td><span class="status warn">نیازمند توجه</span></td></tr><tr><td>سرویس‌های پایه</td><td>26</td><td>91%</td><td><span class="status warn">نیازمند توجه</span></td></tr></tbody></table></section>
+ <section class="panel"><h2>مصرف ظرفیت منابع زیرساخت</h2><table><thead><tr><th>منبع</th><th>مصرف فعلی</th><th>ظرفیت تخصیص‌یافته</th><th>روند</th><th>وضعیت</th></tr></thead><tbody>
+ <tr><td>CPU میزبان‌ها</td><td>64%</td><td class="barcell">64%<div class="bar"><i style="width:64%"></i></div></td><td>+3%</td><td><span class="status ok">عادی</span></td></tr>
+ <tr><td>RAM کلاستر</td><td>78%</td><td class="barcell">78%<div class="bar"><i style="width:78%"></i></div></td><td>+7%</td><td><span class="status warn">هشدار</span></td></tr>
+ <tr><td>فضای ذخیره‌سازی</td><td>82%</td><td class="barcell">82%<div class="bar red"><i style="width:82%"></i></div></td><td>+9%</td><td><span class="status bad">آستانه بالا</span></td></tr>
+ <tr><td>پهنای باند WAN</td><td>51%</td><td class="barcell">51%<div class="bar"><i style="width:51%"></i></div></td><td>-2%</td><td><span class="status ok">عادی</span></td></tr>
+ <tr><td>مصرف لینک اینترنت</td><td>69%</td><td class="barcell">69%<div class="bar"><i style="width:69%"></i></div></td><td>+4%</td><td><span class="status ok">عادی</span></td></tr>
+ </tbody></table></section>
+ <section class="panel"><h2>عملکرد سرویس‌ها و تجهیزات منتخب</h2><table><thead><tr><th>سرویس / تجهیز</th><th>دسترس‌پذیری</th><th>رخداد باز</th><th>تاخیر / سلامت</th><th>وضعیت</th></tr></thead><tbody>
+ <tr><td>Core Network</td><td>99.99%</td><td>0</td><td>2.1 ms</td><td><span class="status ok">پایدار</span></td></tr>
+ <tr><td>Firewall Cluster</td><td>99.95%</td><td>1</td><td>CPU 62%</td><td><span class="status ok">پایدار</span></td></tr>
+ <tr><td>Virtualization Cluster</td><td>99.91%</td><td>2</td><td>RAM 78%</td><td><span class="status warn">هشدار</span></td></tr>
+ <tr><td>Storage Array</td><td>99.88%</td><td>2</td><td>ظرفیت 82%</td><td><span class="status bad">نیازمند اقدام</span></td></tr>
+ <tr><td>DNS / DHCP</td><td>99.99%</td><td>0</td><td>1.4 ms</td><td><span class="status ok">پایدار</span></td></tr>
+ </tbody></table></section>
+ <section class="panel"><h2>رخدادهای باز نیازمند پیگیری</h2><table><thead><tr><th>شناسه</th><th>شرح</th><th>اولویت</th><th>مدت بازبودن</th><th>مسئول</th></tr></thead><tbody>
+ <tr><td>INC-24081</td><td>افزایش مصرف فضای ذخیره‌سازی</td><td><span class="status bad">P1</span></td><td>00:38</td><td>Storage</td></tr>
+ <tr><td>INC-24076</td><td>نوسان حافظه کلاستر مجازی‌سازی</td><td><span class="status warn">P2</span></td><td>02:14</td><td>Systems</td></tr>
+ <tr><td>INC-24069</td><td>افزایش تاخیر لینک شعبه</td><td><span class="status warn">P2</span></td><td>03:06</td><td>Network</td></tr>
+ <tr><td>INC-24061</td><td>شکست یک نوبت پشتیبان‌گیری</td><td><span class="status warn">P2</span></td><td>05:22</td><td>Backup</td></tr>
+ </tbody></table></section>
+</main>
+<footer class="footer"><span>نسخه نمایشی داشبورد | داده‌ها نمونه و صرفاً جهت نمایش هستند.</span><span>برای استفاده عملیاتی، اتصال به منابع مانیتورینگ و سامانه تیکتینگ لازم است.</span></footer>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+function draw(){
+ const c=$('#trend'),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;
+ const x=c.getContext('2d');x.scale(dpr,dpr);const w=r.width,h=r.height,p={l:38,r:16,t:15,b:35},cw=w-p.l-p.r,ch=h-p.t-p.b;
+ x.clearRect(0,0,w,h);x.font='10px Tahoma';x.fillStyle='#758294';x.strokeStyle='#e8edf2';x.lineWidth=1;
+ for(let i=0;i<=4;i++){let y=p.t+ch*i/4;x.beginPath();x.moveTo(p.l,y);x.lineTo(w-p.r,y);x.stroke();x.fillText(String(160-i*40),5,y+3)}
+ const vals=[88,72,105,64,91,53,76,49,62,38,57,31],avail=[99.96,99.91,99.94,99.89,99.97,99.93,99.95,99.90,99.96,99.92,99.97,99.94];
+ const max=160,step=cw/vals.length,bw=step*.48;
+ vals.forEach((v,i)=>{let xx=p.l+i*step+step*.15,hh=v/max*ch;x.fillStyle='#2879a8';x.fillRect(xx,p.t+ch-hh,bw,hh);x.fillStyle='#647386';x.fillText(v,xx,p.t+ch-hh-4)});
+ x.beginPath();avail.forEach((v,i)=>{let xx=p.l+i*step+step*.48,yy=p.t+ch-(v-99.8)/.2*ch*.78-ch*.05;if(i===0)x.moveTo(xx,yy);else x.lineTo(xx,yy)});x.strokeStyle='#e8b83f';x.lineWidth=2.5;x.stroke();
+ avail.forEach((v,i)=>{let xx=p.l+i*step+step*.48,yy=p.t+ch-(v-99.8)/.2*ch*.78-ch*.05;x.beginPath();x.arc(xx,yy,3,0,Math.PI*2);x.fillStyle='#e8b83f';x.fill()});
+ ['هفته ۱','هفته ۲','هفته ۳','هفته ۴','هفته ۵','هفته ۶','هفته ۷','هفته ۸','هفته ۹','هفته ۱۰','هفته ۱۱','هفته ۱۲'].forEach((t,i)=>{x.fillStyle='#758294';x.fillText(t,p.l+i*step+2,h-10)});
+}
+window.addEventListener('resize',draw);draw();
+$('#period').addEventListener('change',e=>{let n=e.target.value;$('#kpiInc').textContent=n==='7'?'34':n==='90'?'361':'128';$('#kpiMttr').textContent=n==='7'?'37 min':n==='90'?'46 min':'42 min';});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));b.classList.add('active');document.querySelector('.dashboard').dataset.view=b.dataset.view;}));
+function tick(){$('#clock').textContent=new Date().toLocaleString('fa-IR',{dateStyle:'medium',timeStyle:'short'});}tick();setInterval(tick,30000);
+</script>
+</body></html>
